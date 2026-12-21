@@ -1,0 +1,9 @@
+# Local secrets
+.env
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Daily deployment logs
+logs/*.log
