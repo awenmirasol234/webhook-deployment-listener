@@ -16,8 +16,8 @@ load_dotenv(ENV_FILE)
 PORT = 18765
 WEBHOOK_PATH = "/rms"
 SECRET = os.environ["WEBHOOK_SECRET"]
-DEPLOY_SCRIPT = Path(__file__).resolve().with_name("deploy.py")
-LOG_DIR = DEPLOY_SCRIPT.parent / "logs"
+DEPLOY_SCRIPT = Path(r"C:\Dev\retail-management-system\deploy.py")
+LOG_DIR = Path(__file__).resolve().parent
 PHILIPPINES_TIMEZONE = ZoneInfo("Asia/Manila")
 
 def stream_deployment_output(process, log_file):
@@ -47,7 +47,6 @@ class WebhookHandler(BaseHTTPRequestHandler):
             self.respond(500, "Deployment script not found")
             return
 
-        LOG_DIR.mkdir(exist_ok=True)
         log_date = datetime.now(PHILIPPINES_TIMEZONE).strftime("%Y-%m-%d")
         log_file = LOG_DIR / f"{log_date}.log"
         print("Webhook received. Starting deployment.", flush=True)
