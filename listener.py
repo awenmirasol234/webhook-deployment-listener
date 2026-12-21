@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -18,6 +19,16 @@ SECRET = os.environ["WEBHOOK_SECRET"]
 DEPLOY_SCRIPT = Path(__file__).resolve().with_name("deploy.py")
 LOG_DIR = DEPLOY_SCRIPT.parent / "logs"
 PHILIPPINES_TIMEZONE = ZoneInfo("Asia/Manila")
+
+def stream_deployment_output(process, log_file):
+    try:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+            log_file.write(line)
+            log_file.flush()
+    finally:
+        process.stdout.close()
+        log_file.close()
 
 class WebhookHandler(BaseHTTPRequestHandler):
 
@@ -39,15 +50,23 @@ class WebhookHandler(BaseHTTPRequestHandler):
         LOG_DIR.mkdir(exist_ok=True)
         log_date = datetime.now(PHILIPPINES_TIMEZONE).strftime("%Y-%m-%d")
         log_file = LOG_DIR / f"{log_date}.log"
+        print("Webhook received. Starting deployment.", flush=True)
 
-        with log_file.open("a") as log:
-            subprocess.Popen(
-                [sys.executable, str(DEPLOY_SCRIPT)],
-                cwd=DEPLOY_SCRIPT.parent,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                start_new_session=True
-            )
+        log = log_file.open("a")
+        process = subprocess.Popen(
+            [sys.executable, str(DEPLOY_SCRIPT)],
+            cwd=DEPLOY_SCRIPT.parent,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+            start_new_session=True
+        )
+        threading.Thread(
+            target=stream_deployment_output,
+            args=(process, log),
+            daemon=True
+        ).start()
 
         self.respond(202, "Deployment accepted")
 
