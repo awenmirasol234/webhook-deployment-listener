@@ -3,9 +3,10 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 
 ENV_FILE = Path(__file__).resolve().with_name(".env")
@@ -16,6 +17,7 @@ WEBHOOK_PATH = "/rms"
 SECRET = os.environ["WEBHOOK_SECRET"]
 DEPLOY_SCRIPT = Path(__file__).resolve().with_name("deploy.py")
 LOG_DIR = DEPLOY_SCRIPT.parent / "logs"
+PHILIPPINES_TIMEZONE = ZoneInfo("Asia/Manila")
 
 class WebhookHandler(BaseHTTPRequestHandler):
 
@@ -35,7 +37,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
             return
 
         LOG_DIR.mkdir(exist_ok=True)
-        log_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        log_date = datetime.now(PHILIPPINES_TIMEZONE).strftime("%Y-%m-%d")
         log_file = LOG_DIR / f"{log_date}.log"
 
         with log_file.open("a") as log:
