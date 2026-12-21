@@ -59,4 +59,5 @@ class WebhookHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 server = HTTPServer(("0.0.0.0", PORT), WebhookHandler)
+print(f"Webhook listener running on port {PORT}", flush=True)
 server.serve_forever()
