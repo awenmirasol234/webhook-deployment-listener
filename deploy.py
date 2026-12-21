@@ -3,9 +3,8 @@ import subprocess
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-
 PHILIPPINES_TIMEZONE = ZoneInfo("Asia/Manila")
-COMPOSE_DIRECTORY = Path(__file__).resolve().parent
+COMPOSE_FILE = Path(__file__).resolve().with_name("compose.yml")
 
 def main():
     timestamp = datetime.now(PHILIPPINES_TIMEZONE)
@@ -15,14 +14,19 @@ def main():
     )
     print(f"Deployment started at {formatted_timestamp}", flush=True)
 
+    if not COMPOSE_FILE.is_file():
+        raise FileNotFoundError(f"Compose file not found: {COMPOSE_FILE}")
+
+    compose_command = ["docker", "compose", "-f", COMPOSE_FILE.name]
+
     subprocess.run(
-        ["docker", "compose", "pull"],
-        cwd=COMPOSE_DIRECTORY,
+        [*compose_command, "pull"],
+        cwd=COMPOSE_FILE.parent,
         check=True,
     )
     subprocess.run(
-        ["docker", "compose", "up", "-d"],
-        cwd=COMPOSE_DIRECTORY,
+        [*compose_command, "up", "-d"],
+        cwd=COMPOSE_FILE.parent,
         check=True,
     )
 
