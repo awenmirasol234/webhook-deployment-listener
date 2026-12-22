@@ -25,8 +25,8 @@ Send a `POST` request with the `X-Webhook-Secret` header to:
 
 - `/rms`
 - `/queueing-system`
-- `/ctu_pm`
-- `/ctu_clearance`
+- `/ctu-pm`
+- `/ctu-clearance`
 
 The header must match the secret configured for that route.
 

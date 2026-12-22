@@ -15,11 +15,11 @@ WEBHOOKS = {
         "secret": os.environ["QUEUEING_WEBHOOK_SECRET"],
         "script": os.environ["QUEUEING_DEPLOY_PATH"],
     },
-    "/ctu_pm": {
+    "/ctu-pm": {
         "secret": os.environ["PM_WEBHOOK_SECRET"],
         "script": os.environ["PM_DEPLOY_PATH"],
     },
-    "/ctu_clearance": {
+    "/ctu-clearance": {
         "secret": os.environ["CLEARANCE_WEBHOOK_SECRET"],
         "script": os.environ["CLEARANCE_DEPLOY_PATH"],
     },
