@@ -4,8 +4,8 @@ After=network.target
 
 [Service]
 User=admin
-WorkingDirectory=/home/admin/webhook-listener
-ExecStart=/usr/bin/python3 /home/admin/webhook-listener/listener.py
+WorkingDirectory=/home/admin/webhook-deployment-listener
+ExecStart=/usr/bin/python3 /home/admin/webhook-deployment-listener/listener.py
 Restart=on-failure
 
 [Install]

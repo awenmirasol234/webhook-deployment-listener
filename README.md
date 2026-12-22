@@ -51,7 +51,7 @@ The listener runs on port `18765`.
 
 ## Ubuntu systemd service
 
-From `/home/admin/webhook-listener`, install and start the service:
+From `/home/admin/webhook-deployment-listener`, install and start the service:
 
 ```bash
 sudo bash systemd/install-service.sh
