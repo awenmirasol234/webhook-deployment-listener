@@ -5,24 +5,41 @@ Starts the deployment script for the repository matched by a webhook path.
 ## Setup
 
 ```bash
-pip install -r requirements.txt
-copy .env.example .env
+copy webhooks.example.json webhooks.json
 ```
 
-Set the secrets and deployment script paths in `.env`.
+Edit `webhooks.json` with the webhook secrets and deployment script paths. This
+file is local-only and is intentionally ignored by Git.
 
 Deployment script paths must be absolute paths on the machine running the
 listener. For example:
 
-```dotenv
-# Windows
-NEW_REPO_DEPLOY_PATH=C:/deploy/rms/deploy.py
-
-# Linux
-NEW_REPO_DEPLOY_PATH=/opt/deploy/rms/deploy.py
+```json
+{
+  "/new-repo": {
+    "secret": "replace-with-new-repo-webhook-secret",
+    "script": "C:/deploy/rms/deploy.py"
+  }
+}
 ```
 
-The path must point to a Python script that the listener can access.
+On Linux, use an absolute Linux path instead:
+
+```json
+{
+  "/new-repo": {
+    "secret": "replace-with-new-repo-webhook-secret",
+    "script": "/opt/deploy/rms/deploy.py"
+  }
+}
+```
+
+Protect `webhooks.json` because it contains the webhook secrets.
+
+The listener requires `webhooks.json` and reports a clear error if it is
+missing.
+
+The script path must point to a Python script that the listener can access.
 
 ## Run
 
@@ -37,7 +54,7 @@ The listener runs on port `18765`.
 From `/home/admin/webhook-listener`, install and start the service:
 
 ```bash
-sudo bash install-service.sh
+sudo bash systemd/install-service.sh
 ```
 
 Start or restart it manually:
@@ -50,7 +67,7 @@ sudo systemctl restart webhook-deployment-listener.service
 Uninstall the service:
 
 ```bash
-sudo bash uninstall-service.sh
+sudo bash systemd/uninstall-service.sh
 ```
 
 ## Logs
@@ -62,14 +79,28 @@ day and the previous 29 days, removing older files when a new day starts.
 Logs include listener events and HTTP response statuses. Webhook secrets and
 request bodies are not logged. Deployment script output remains suppressed.
 
+View the systemd service logs:
+
+```bash
+sudo journalctl -u webhook-deployment-listener.service -f
+```
+
+View the last 100 service log entries without following:
+
+```bash
+sudo journalctl -u webhook-deployment-listener.service -n 100 --no-pager
+```
+
+Follow the current application log file:
+
+```bash
+tail -f logs/$(date +%F).log
+```
+
 ## Webhooks
 
-Send a `POST` request with the `X-Webhook-Secret` header to:
-
-- `/rms`
-- `/queueing-system`
-- `/ctu-pm`
-- `/ctu-clearance`
+Send a `POST` request with the `X-Webhook-Secret` header to one of the
+configured routes in `webhooks.json`.
 
 The header must match the secret configured for that route.
 
@@ -116,14 +147,17 @@ for the deployment script to finish or confirm that deployment succeeded.
 
 ## Add a webhook
 
-1. Add the route and environment variables to `config.py`:
+1. Copy `webhooks.example.json` to `webhooks.json` if you have not already done
+   so.
+2. Add the route, secret, and deployment script path to `webhooks.json`:
 
-```python
-"/new-repo": {
-    "secret": os.environ["NEW_REPO_WEBHOOK_SECRET"],
-    "script": os.environ["NEW_REPO_DEPLOY_PATH"],
-},
+```json
+{
+  "/new-repo": {
+    "secret": "replace-with-new-repo-webhook-secret",
+    "script": "C:/path/to/new-repo/deploy.py"
+  }
+}
 ```
 
-2. Add those variables to `.env` and `.env.example`.
 3. Restart the listener.

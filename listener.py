@@ -1,8 +1,8 @@
 import logging
-from config import PORT
+from src.config import PORT
 from http.server import HTTPServer
-from logging_config import LOGGER_NAME, configure_logging
-from webhook import WebhookHandler
+from src.webhook import WebhookHandler
+from src.logging_config import LOGGER_NAME, configure_logging
 
 LOGGER = logging.getLogger(LOGGER_NAME)
 

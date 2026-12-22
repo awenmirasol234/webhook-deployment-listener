@@ -3,7 +3,8 @@ from pathlib import Path
 from datetime import date, datetime, timedelta
 
 LOGGER_NAME = "webhook-listener"
-LOG_DIRECTORY = Path(__file__).resolve().with_name("logs")
+PROJECT_DIRECTORY = Path(__file__).resolve().parent.parent
+LOG_DIRECTORY = PROJECT_DIRECTORY / "logs"
 LOG_RETENTION_DAYS = 30
 LOG_FORMAT = "%(asctime)s %(levelname)s %(message)s"
 LOG_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"

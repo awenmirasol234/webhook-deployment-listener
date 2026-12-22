@@ -1,7 +1,7 @@
-# Local environment files
+# Local configuration files
 .env
 .env.*
-!.env.example
+webhooks.json
 
 # Python generated files
 __pycache__/

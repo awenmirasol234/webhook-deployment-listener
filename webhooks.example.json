@@ -1,0 +1,18 @@
+{
+  "/rms": {
+    "secret": "replace-with-rms-webhook-secret",
+    "script": "C:/path/to/rms/deploy.py"
+  },
+  "/queueing-system": {
+    "secret": "replace-with-queueing-webhook-secret",
+    "script": "C:/path/to/queueing-system/deploy.py"
+  },
+  "/ctu-pm": {
+    "secret": "replace-with-pm-webhook-secret",
+    "script": "C:/path/to/ctu-pm/deploy.py"
+  },
+  "/ctu-clearance": {
+    "secret": "replace-with-clearance-webhook-secret",
+    "script": "C:/path/to/ctu-clearance/deploy.py"
+  }
+}

@@ -4,8 +4,8 @@ import json
 import logging
 import subprocess
 from pathlib import Path
-from config import WEBHOOKS
-from logging_config import LOGGER_NAME
+from src.config import WEBHOOKS
+from src.logging_config import LOGGER_NAME
 from http.server import BaseHTTPRequestHandler
 
 LOGGER = logging.getLogger(LOGGER_NAME)
