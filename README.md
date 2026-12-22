@@ -16,10 +16,10 @@ listener. For example:
 
 ```dotenv
 # Windows
-RMS_DEPLOY_PATH=C:/deploy/rms/deploy.py
+NEW_REPO_DEPLOY_PATH=C:/deploy/rms/deploy.py
 
 # Linux
-RMS_DEPLOY_PATH=/opt/deploy/rms/deploy.py
+NEW_REPO_DEPLOY_PATH=/opt/deploy/rms/deploy.py
 ```
 
 The path must point to a Python script that the listener can access.
