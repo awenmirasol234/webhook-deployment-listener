@@ -32,6 +32,27 @@ python listener.py
 
 The listener runs on port `18765`.
 
+## Ubuntu systemd service
+
+From `/home/admin/webhook-listener`, install and start the service:
+
+```bash
+sudo bash install-service.sh
+```
+
+Start or restart it manually:
+
+```bash
+sudo systemctl start webhook-deployment-listener.service
+sudo systemctl restart webhook-deployment-listener.service
+```
+
+Uninstall the service:
+
+```bash
+sudo bash uninstall-service.sh
+```
+
 ## Logs
 
 The listener writes plain-text logs to the console and to a daily file in
