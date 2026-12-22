@@ -43,6 +43,47 @@ Send a `POST` request with the `X-Webhook-Secret` header to:
 
 The header must match the secret configured for that route.
 
+## GitHub Actions deployment template
+
+Add `WEBHOOK_URL` (for example, `https://deploy.example.com`) and
+`WEBHOOK_SECRET` as repository actions secrets. The secret must match the
+configured secret for the selected route. Use this as a template for
+`.github/workflows/deploy.yml`; it assumes a separate workflow named `CI`
+runs on `main`.
+
+```yaml
+name: Deploy
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger deployment
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: |
+          curl --fail-with-body --show-error \
+            --request POST \
+            --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
+            "$WEBHOOK_URL/rms"
+```
+
+Change `/rms` to the route you want to trigger.
+
+The listener returns HTTP `202` when it accepts the request; it does not wait
+for the deployment script to finish or confirm that deployment succeeded.
+
 ## Add a webhook
 
 1. Add the route and environment variables to `config.py`:
