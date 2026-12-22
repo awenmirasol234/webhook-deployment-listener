@@ -11,6 +11,19 @@ copy .env.example .env
 
 Set the secrets and deployment script paths in `.env`.
 
+Deployment script paths must be absolute paths on the machine running the
+listener. For example:
+
+```dotenv
+# Windows
+RMS_DEPLOY_PATH=C:/deploy/rms/deploy.py
+
+# Linux
+RMS_DEPLOY_PATH=/opt/deploy/rms/deploy.py
+```
+
+The path must point to a Python script that the listener can access.
+
 ## Run
 
 ```bash
