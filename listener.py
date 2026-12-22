@@ -4,6 +4,7 @@ from http.server import HTTPServer
 
 def main():
     with HTTPServer(("0.0.0.0", PORT), WebhookHandler) as server:
+        print(f"Listening on port {PORT}. Press Ctrl+C to stop.")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
