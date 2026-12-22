@@ -32,6 +32,15 @@ python listener.py
 
 The listener runs on port `18765`.
 
+## Logs
+
+The listener writes plain-text logs to the console and to a daily file in
+`logs/YYYY-MM-DD.log`, using the machine's local date. It keeps the current
+day and the previous 29 days, removing older files when a new day starts.
+
+Logs include listener events and HTTP response statuses. Webhook secrets and
+request bodies are not logged. Deployment script output remains suppressed.
+
 ## Webhooks
 
 Send a `POST` request with the `X-Webhook-Secret` header to:
