@@ -1,11 +1,10 @@
-import sys
 import hmac
 import json
 import logging
-import subprocess
 from pathlib import Path
-from src.config import REQUEST_TIMEOUT, WEBHOOKS
+from src.deployment import DEPLOYMENTS
 from src.logging_config import LOGGER_NAME
+from src.config import REQUEST_TIMEOUT, WEBHOOKS
 from http.server import BaseHTTPRequestHandler
 
 LOGGER = logging.getLogger(LOGGER_NAME)
@@ -15,27 +14,6 @@ def is_authorized(received_secret, expected_secret):
 
 def route_from_request_target(request_target):
     return request_target.split("?", 1)[0]
-
-class DeploymentRegistry:
-    def __init__(self):
-        self.processes = {}
-
-    def launch(self, route, deploy_script):
-        process = self.processes.get(route)
-
-        if process is not None and process.poll() is None:
-            return False
-
-        self.processes[route] = subprocess.Popen(
-            [sys.executable, str(deploy_script)],
-            cwd=deploy_script.parent,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
-        return True
-
-DEPLOYMENTS = DeploymentRegistry()
 
 class WebhookHandler(BaseHTTPRequestHandler):
     def setup(self):

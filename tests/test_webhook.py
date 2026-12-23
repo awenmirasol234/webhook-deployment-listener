@@ -37,40 +37,6 @@ class WebhookTests(unittest.TestCase):
             "/rms",
         )
 
-    @patch("src.webhook.subprocess.Popen")
-    def test_registry_rejects_duplicate_running_deployment(self, popen):
-        process = Mock()
-        process.poll.return_value = None
-        popen.return_value = process
-        registry = webhook.DeploymentRegistry()
-        deploy_script = Path("/deploy.py")
-
-        self.assertTrue(registry.launch("/rms", deploy_script))
-        self.assertFalse(registry.launch("/rms", deploy_script))
-
-        popen.assert_called_once_with(
-            [sys.executable, str(deploy_script)],
-            cwd=deploy_script.parent,
-            stdout=webhook.subprocess.DEVNULL,
-            stderr=webhook.subprocess.DEVNULL,
-            start_new_session=True,
-        )
-
-    @patch("src.webhook.subprocess.Popen")
-    def test_registry_allows_deployment_after_previous_process_finishes(self, popen):
-        first_process = Mock()
-        first_process.poll.return_value = 0
-        second_process = Mock()
-        second_process.poll.return_value = None
-        popen.side_effect = [first_process, second_process]
-        registry = webhook.DeploymentRegistry()
-        deploy_script = Path("/deploy.py")
-
-        self.assertTrue(registry.launch("/rms", deploy_script))
-        self.assertTrue(registry.launch("/rms", deploy_script))
-
-        self.assertEqual(popen.call_count, 2)
-
     def test_unknown_route_returns_not_found(self):
         handler = self.make_handler("/unknown", "secret")
 
