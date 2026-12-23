@@ -1,45 +1,32 @@
 # Webhook Listener
 
-Starts the deployment script for the repository matched by a webhook path.
+Starts a Python deployment script when a configured webhook route receives an
+authorized `POST` request.
 
 ## Setup
+
+Copy the example configuration:
 
 ```bash
 copy webhooks.example.json webhooks.json
 ```
 
-Edit `webhooks.json` with the webhook secrets and deployment script paths. This
-file is local-only and is intentionally ignored by Git.
-
-Deployment script paths must be absolute paths on the machine running the
-listener. For example:
+Edit `webhooks.json`:
 
 ```json
 {
   "/new-repo": {
-    "secret": "replace-with-new-repo-webhook-secret",
-    "script": "C:/deploy/rms/deploy.py"
+    "secret": "replace-with-webhook-secret",
+    "script": "/absolute/path/to/deploy.py"
   }
 }
 ```
 
-On Linux, use an absolute Linux path instead:
+Use an absolute script path on the listener machine. The script must be a
+Python file the listener can access.
 
-```json
-{
-  "/new-repo": {
-    "secret": "replace-with-new-repo-webhook-secret",
-    "script": "/opt/deploy/rms/deploy.py"
-  }
-}
-```
-
-Protect `webhooks.json` because it contains the webhook secrets.
-
-The listener requires `webhooks.json` and reports a clear error if it is
-missing.
-
-The script path must point to a Python script that the listener can access.
+Protect `webhooks.json`. It contains webhook secrets and is ignored by Git.
+The listener will fail with a clear error if the file is missing.
 
 ## Run
 
@@ -47,7 +34,9 @@ The script path must point to a Python script that the listener can access.
 python listener.py
 ```
 
-The listener runs on port `18765`.
+The listener runs on `127.0.0.1:18765`. Use an HTTPS reverse proxy for Internet
+webhooks. Do not expose port `18765` directly because the secret is sent in an
+HTTP header.
 
 ## Ubuntu systemd service
 
@@ -57,14 +46,14 @@ From `/home/admin/webhook-deployment-listener`, install and start the service:
 sudo bash systemd/install-service.sh
 ```
 
-Start or restart it manually:
+Manage the service:
 
 ```bash
 sudo systemctl start webhook-deployment-listener.service
 sudo systemctl restart webhook-deployment-listener.service
 ```
 
-Uninstall the service:
+Uninstall it:
 
 ```bash
 sudo bash systemd/uninstall-service.sh
@@ -72,26 +61,18 @@ sudo bash systemd/uninstall-service.sh
 
 ## Logs
 
-The listener writes plain-text logs to the console and to a daily file in
-`logs/YYYY-MM-DD.log`, using the machine's local date. It keeps the current
-day and the previous 29 days, removing older files when a new day starts.
+Logs are written to the console and to `logs/YYYY-MM-DD.log`. The listener
+keeps the current day and previous 29 days.
 
-Logs include listener events and HTTP response statuses. Webhook secrets and
-request bodies are not logged. Deployment script output remains suppressed.
+Secrets, request bodies, and deployment output are not logged.
 
-View the systemd service logs:
+Follow systemd logs:
 
 ```bash
 sudo journalctl -u webhook-deployment-listener.service -f
 ```
 
-View the last 100 service log entries without following:
-
-```bash
-sudo journalctl -u webhook-deployment-listener.service -n 100 --no-pager
-```
-
-Follow the current application log file:
+Follow the current application log:
 
 ```bash
 tail -f logs/$(date +%F).log
@@ -99,18 +80,33 @@ tail -f logs/$(date +%F).log
 
 ## Webhooks
 
-Send a `POST` request with the `X-Webhook-Secret` header to one of the
-configured routes in `webhooks.json`.
+Send a `POST` request to a configured route with the matching
+`X-Webhook-Secret` header:
 
-The header must match the secret configured for that route.
+```bash
+curl --request POST \
+  --header "X-Webhook-Secret: your-secret" \
+  "https://deploy.example.com/new-repo"
+```
 
-## GitHub Actions deployment template
+The listener returns:
 
-Add `WEBHOOK_URL` (for example, `https://deploy.example.com`) and
-`WEBHOOK_SECRET` as repository actions secrets. The secret must match the
-configured secret for the selected route. Use this as a template for
-`.github/workflows/deploy.yml`; it assumes a separate workflow named `CI`
-runs on `main`.
+- `202` when the deployment starts.
+- `401` for an invalid secret.
+- `404` for an unknown route.
+- `409` when that route is already deploying.
+- `500` when the deployment script is missing or cannot start.
+
+The listener does not wait for the deployment to finish or confirm its result.
+
+## GitHub Actions
+
+Create these repository action secrets:
+
+- `WEBHOOK_URL`, such as `https://deploy.example.com`
+- `WEBHOOK_SECRET`, matching `webhooks.json`
+
+Use this workflow after a successful `CI` workflow:
 
 ```yaml
 name: Deploy
@@ -137,27 +133,13 @@ jobs:
           curl --fail-with-body --show-error \
             --request POST \
             --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
-            "$WEBHOOK_URL/rms"
+            "$WEBHOOK_URL/new-repo"
 ```
 
-Change `/rms` to the route you want to trigger.
-
-The listener returns HTTP `202` when it accepts the request; it does not wait
-for the deployment script to finish or confirm that deployment succeeded.
+Change `/new-repo` to the configured route.
 
 ## Add a webhook
 
-1. Copy `webhooks.example.json` to `webhooks.json` if you have not already done
-   so.
-2. Add the route, secret, and deployment script path to `webhooks.json`:
-
-```json
-{
-  "/new-repo": {
-    "secret": "replace-with-new-repo-webhook-secret",
-    "script": "C:/path/to/new-repo/deploy.py"
-  }
-}
-```
-
-3. Restart the listener.
+1. Add a route, secret, and absolute deployment script path to
+   `webhooks.json`.
+2. Restart the listener.

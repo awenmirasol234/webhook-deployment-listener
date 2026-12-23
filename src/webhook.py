@@ -4,7 +4,7 @@ import json
 import logging
 import subprocess
 from pathlib import Path
-from src.config import WEBHOOKS
+from src.config import REQUEST_TIMEOUT, WEBHOOKS
 from src.logging_config import LOGGER_NAME
 from http.server import BaseHTTPRequestHandler
 
@@ -13,19 +13,38 @@ LOGGER = logging.getLogger(LOGGER_NAME)
 def is_authorized(received_secret, expected_secret):
     return hmac.compare_digest(received_secret, expected_secret)
 
-def execute_deployment(deploy_script):
-    subprocess.Popen(
-        [sys.executable, str(deploy_script)],
-        cwd=deploy_script.parent,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+def route_from_request_target(request_target):
+    return request_target.split("?", 1)[0]
+
+class DeploymentRegistry:
+    def __init__(self):
+        self.processes = {}
+
+    def launch(self, route, deploy_script):
+        process = self.processes.get(route)
+
+        if process is not None and process.poll() is None:
+            return False
+
+        self.processes[route] = subprocess.Popen(
+            [sys.executable, str(deploy_script)],
+            cwd=deploy_script.parent,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return True
+
+DEPLOYMENTS = DeploymentRegistry()
 
 class WebhookHandler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(REQUEST_TIMEOUT)
 
     def do_POST(self):
-        strategy = WEBHOOKS.get(self.path)
+        route = route_from_request_target(self.path)
+        strategy = WEBHOOKS.get(route)
 
         if strategy is None:
             LOGGER.warning("Webhook route not found: %r", self._log_path())
@@ -51,10 +70,15 @@ class WebhookHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            execute_deployment(deploy_script)
+            launched = DEPLOYMENTS.launch(route, deploy_script)
         except OSError:
             LOGGER.exception("Deployment launch failed for %r", self._log_path())
             self.respond(500, "Deployment could not be started")
+            return
+
+        if not launched:
+            LOGGER.warning("Deployment already running for %r", self._log_path())
+            self.respond(409, "Deployment already running")
             return
 
         LOGGER.info("Deployment launched for %r", self._log_path())
@@ -72,7 +96,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
         )
 
     def _log_path(self):
-        return self.path.split("?", 1)[0]
+        return route_from_request_target(self.path)
 
     def respond(self, status, message):
         body = json.dumps({"message": message}).encode()
