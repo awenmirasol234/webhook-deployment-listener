@@ -11,6 +11,23 @@ Copy the example configuration:
 copy webhooks.example.json webhooks.json
 ```
 
+Generate a 32-byte webhook secret.
+
+Windows PowerShell or Command Prompt:
+
+```powershell
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Linux:
+
+```bash
+openssl rand -hex 32
+```
+
+Use the generated value for `secret` in `webhooks.json` and
+`WEBHOOK_SECRET` in GitHub Actions. Keep it private.
+
 Edit `webhooks.json`:
 
 ```json
