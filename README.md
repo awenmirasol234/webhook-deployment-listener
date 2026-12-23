@@ -159,4 +159,11 @@ Change `/new-repo` to the configured route.
 
 1. Add a route, secret, and absolute deployment script path to
    `webhooks.json`.
-2. Restart the listener.
+2. Restart the listener to load the changes:
+
+   ```bash
+   sudo systemctl restart webhook-deployment-listener.service
+   ```
+
+The listener reads `webhooks.json` when it starts. `systemctl daemon-reload` is
+not needed unless the systemd service file changes.
