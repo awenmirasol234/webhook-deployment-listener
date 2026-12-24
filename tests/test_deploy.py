@@ -12,8 +12,8 @@ class DeployTests(unittest.TestCase):
         self.assertEqual(
             run_git.call_args_list,
             [
-                call("branch", "--show-current", capture_output=True),
-                call("status", "--porcelain", capture_output=True),
+                call("branch", "--show-current"),
+                call("status", "--porcelain"),
                 call("pull", "--ff-only", "origin", "main"),
             ],
         )
@@ -31,7 +31,6 @@ class DeployTests(unittest.TestCase):
         run_git.assert_called_once_with(
             "branch",
             "--show-current",
-            capture_output=True,
         )
         subprocess_run.assert_not_called()
 
@@ -58,28 +57,10 @@ class DeployTests(unittest.TestCase):
         subprocess_run.assert_not_called()
 
     @patch("deploy.subprocess.run")
-    def test_run_git_returns_none_without_captured_output(
-        self,
-        subprocess_run,
-    ):
-        self.assertIsNone(deploy.run_git("status"))
-
-        subprocess_run.assert_called_once_with(
-            ["git", "status"],
-            cwd=deploy.REPOSITORY,
-            check=True,
-            capture_output=False,
-            text=True,
-        )
-
-    @patch("deploy.subprocess.run")
-    def test_run_git_strips_captured_stdout(self, subprocess_run):
+    def test_run_git_strips_stdout(self, subprocess_run):
         subprocess_run.return_value.stdout = "main\n"
 
-        self.assertEqual(
-            deploy.run_git("branch", "--show-current", capture_output=True),
-            "main",
-        )
+        self.assertEqual(deploy.run_git("branch", "--show-current"), "main")
 
         subprocess_run.assert_called_once_with(
             ["git", "branch", "--show-current"],
