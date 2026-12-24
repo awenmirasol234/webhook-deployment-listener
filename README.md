@@ -109,12 +109,24 @@ curl --request POST \
 The listener returns:
 
 - `202` when the deployment starts.
+- `200` for an authenticated `GET` request with the current deployment status.
 - `401` for an invalid secret.
 - `404` for an unknown route.
 - `409` when that route is already deploying.
 - `500` when the deployment script is missing or cannot start.
 
 The listener does not wait for the deployment to finish or confirm its result.
+
+Check the current status of a route:
+
+```bash
+curl --request GET \
+  --header "X-Webhook-Secret: your-secret" \
+  "https://deploy.example.com/new-repo"
+```
+
+The response contains one of `never_run`, `running`, `succeeded`, or `failed`.
+Status is kept in memory and resets when the listener restarts.
 
 ## GitHub Actions
 

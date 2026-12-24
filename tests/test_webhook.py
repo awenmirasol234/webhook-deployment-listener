@@ -25,7 +25,40 @@ class WebhookTests(unittest.TestCase):
             handler.headers["X-Webhook-Secret"] = secret
 
         handler.respond = Mock()
+        handler.respond_json = Mock()
         return handler
+
+    def test_valid_status_request_returns_deployment_status(self):
+        handler = self.make_handler("/rms", "secret")
+
+        with patch.dict(
+            webhook.WEBHOOKS,
+            {"/rms": {"secret": "secret", "script": "/deploy.py"}},
+            clear=True,
+        ), patch.object(
+            webhook.DEPLOYMENTS,
+            "status",
+            return_value="succeeded",
+        ) as status:
+            handler.do_GET()
+
+        status.assert_called_once_with("/rms")
+        handler.respond_json.assert_called_once_with(
+            200,
+            {"status": "succeeded"},
+        )
+
+    def test_invalid_status_secret_returns_unauthorized(self):
+        handler = self.make_handler("/rms", "wrong")
+
+        with patch.dict(
+            webhook.WEBHOOKS,
+            {"/rms": {"secret": "correct", "script": "/deploy.py"}},
+            clear=True,
+        ):
+            handler.do_GET()
+
+        handler.respond.assert_called_once_with(401, "Unauthorized")
 
     def test_authorization_requires_exact_secret(self):
         self.assertTrue(webhook.is_authorized("secret", "secret"))
@@ -134,6 +167,20 @@ class WebhookTests(unittest.TestCase):
         )
         handler.send_response.assert_called_once_with(202)
         handler.end_headers.assert_called_once_with()
+
+    def test_respond_json_writes_json_response(self):
+        handler = webhook.WebhookHandler.__new__(webhook.WebhookHandler)
+        handler.send_response = Mock()
+        handler.send_header = Mock()
+        handler.end_headers = Mock()
+        handler.wfile = io.BytesIO()
+
+        handler.respond_json(200, {"status": "running"})
+
+        self.assertEqual(
+            handler.wfile.getvalue(),
+            b'{"status": "running"}',
+        )
 
 
 if __name__ == "__main__":

@@ -20,6 +20,22 @@ class WebhookHandler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(REQUEST_TIMEOUT)
 
+    def do_GET(self):
+        route = route_from_request_target(self.path)
+        strategy = WEBHOOKS.get(route)
+
+        if strategy is None:
+            self.respond(404, "Not found")
+            return
+
+        received_secret = self.headers.get("X-Webhook-Secret", "")
+
+        if not is_authorized(received_secret, strategy["secret"]):
+            self.respond(401, "Unauthorized")
+            return
+
+        self.respond_json(200, {"status": DEPLOYMENTS.status(route)})
+
     def do_POST(self):
         route = route_from_request_target(self.path)
         strategy = WEBHOOKS.get(route)
@@ -77,7 +93,10 @@ class WebhookHandler(BaseHTTPRequestHandler):
         return route_from_request_target(self.path)
 
     def respond(self, status, message):
-        body = json.dumps({"message": message}).encode()
+        self.respond_json(status, {"message": message})
+
+    def respond_json(self, status, payload):
+        body = json.dumps(payload).encode()
 
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
