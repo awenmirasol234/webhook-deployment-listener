@@ -156,10 +156,16 @@ jobs:
 
     steps:
       - name: Check deployment listener
-        run: curl --fail --silent --show-error "$WEBHOOK_URL/health" > /dev/null
+        run: |
+          curl --fail --silent --show-error \
+            "$WEBHOOK_URL/health" > /dev/null
 
       - name: Trigger deployment
-        run: curl --fail --show-error --request POST --header "X-Webhook-Secret: $WEBHOOK_SECRET" "$WEBHOOK_URL/new-repo"
+        run: |
+          curl --fail --show-error \
+            --request POST \
+            --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
+            "$WEBHOOK_URL/new-repo"
 ```
 
 Change `/new-repo` to the configured route.
