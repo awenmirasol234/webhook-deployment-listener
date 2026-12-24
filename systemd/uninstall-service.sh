@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 SERVICE_NAME="webhook-deployment-listener.service"
 SERVICE_FILE="/etc/systemd/system/$SERVICE_NAME"

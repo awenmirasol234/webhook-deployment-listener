@@ -3,7 +3,7 @@ import subprocess
 
 REPOSITORY = Path(__file__).resolve().parent
 
-def run_git(*arguments: str, capture_output: bool = False) -> str:
+def run_git(*arguments: str, capture_output: bool = False) -> str | None:
     result = subprocess.run(
         ["git", *arguments],
         cwd=REPOSITORY,
@@ -12,7 +12,7 @@ def run_git(*arguments: str, capture_output: bool = False) -> str:
         text=True,
     )
     if not capture_output:
-        return ""
+        return None
     return result.stdout.strip()
 
 def main() -> None:

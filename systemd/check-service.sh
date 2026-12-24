@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 SERVICE_NAME="webhook-deployment-listener.service"
 HEALTH_URL="http://127.0.0.1:18765/health"

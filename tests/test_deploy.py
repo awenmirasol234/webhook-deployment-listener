@@ -58,11 +58,11 @@ class DeployTests(unittest.TestCase):
         subprocess_run.assert_not_called()
 
     @patch("deploy.subprocess.run")
-    def test_run_git_returns_empty_string_without_captured_output(
+    def test_run_git_returns_none_without_captured_output(
         self,
         subprocess_run,
     ):
-        self.assertEqual(deploy.run_git("status"), "")
+        self.assertIsNone(deploy.run_git("status"))
 
         subprocess_run.assert_called_once_with(
             ["git", "status"],
