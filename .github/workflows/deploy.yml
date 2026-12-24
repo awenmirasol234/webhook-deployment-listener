@@ -22,4 +22,7 @@ jobs:
         run: curl --fail --silent --show-error "$WEBHOOK_URL/health" > /dev/null
 
       - name: Trigger deployment
-        run: curl --fail --show-error --request POST --header "X-Webhook-Secret: $WEBHOOK_SECRET" "$WEBHOOK_URL/wdl"
+        run: >-
+          curl --fail --show-error --request POST
+          --header "X-Webhook-Secret: $WEBHOOK_SECRET"
+          "$WEBHOOK_URL/wdl"
