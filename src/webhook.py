@@ -23,6 +23,17 @@ class WebhookHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = route_from_request_target(self.path)
 
+        if route == "/":
+            self.respond_json(
+                200,
+                {
+                    "service": "Webhook Deployment Listener",
+                    "status": "ok",
+                    "health": "/health",
+                },
+            )
+            return
+
         if route == "/health":
             self.respond_json(200, {"status": "ok"})
             return

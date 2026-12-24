@@ -38,6 +38,20 @@ class WebhookTests(unittest.TestCase):
             {"status": "ok"},
         )
 
+    def test_root_request_returns_service_status(self):
+        handler = self.make_handler("/")
+
+        handler.do_GET()
+
+        handler.respond_json.assert_called_once_with(
+            200,
+            {
+                "service": "Webhook Deployment Listener",
+                "status": "ok",
+                "health": "/health",
+            },
+        )
+
     def test_health_request_ignores_query_string(self):
         handler = self.make_handler("/health?check=ready")
 
