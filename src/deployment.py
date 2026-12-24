@@ -6,22 +6,6 @@ class DeploymentRegistry:
     def __init__(self):
         self.processes = {}
 
-    def status(self, route):
-        process = self.processes.get(route)
-
-        if process is None:
-            return "never_run"
-
-        exit_code = process.poll()
-
-        if exit_code is None:
-            return "running"
-
-        if exit_code == 0:
-            return "succeeded"
-
-        return "failed"
-
     def launch(self, route, deploy_script):
         process = self.processes.get(route)
 

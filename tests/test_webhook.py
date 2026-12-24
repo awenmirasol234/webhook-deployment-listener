@@ -28,26 +28,6 @@ class WebhookTests(unittest.TestCase):
         handler.respond_json = Mock()
         return handler
 
-    def test_valid_status_request_returns_deployment_status(self):
-        handler = self.make_handler("/rms", "secret")
-
-        with patch.dict(
-            webhook.WEBHOOKS,
-            {"/rms": {"secret": "secret", "script": "/deploy.py"}},
-            clear=True,
-        ), patch.object(
-            webhook.DEPLOYMENTS,
-            "status",
-            return_value="succeeded",
-        ) as status:
-            handler.do_GET()
-
-        status.assert_called_once_with("/rms")
-        handler.respond_json.assert_called_once_with(
-            200,
-            {"status": "succeeded"},
-        )
-
     def test_health_request_returns_ok(self):
         handler = self.make_handler("/health")
 
@@ -58,17 +38,17 @@ class WebhookTests(unittest.TestCase):
             {"status": "ok"},
         )
 
-    def test_invalid_status_secret_returns_unauthorized(self):
-        handler = self.make_handler("/rms", "wrong")
+    def test_deployment_route_get_returns_not_found(self):
+        handler = self.make_handler("/rms", "secret")
 
         with patch.dict(
             webhook.WEBHOOKS,
-            {"/rms": {"secret": "correct", "script": "/deploy.py"}},
+            {"/rms": {"secret": "secret", "script": "/deploy.py"}},
             clear=True,
         ):
             handler.do_GET()
 
-        handler.respond.assert_called_once_with(401, "Unauthorized")
+        handler.respond.assert_called_once_with(404, "Not found")
 
     def test_authorization_requires_exact_secret(self):
         self.assertTrue(webhook.is_authorized("secret", "secret"))
@@ -185,11 +165,11 @@ class WebhookTests(unittest.TestCase):
         handler.end_headers = Mock()
         handler.wfile = io.BytesIO()
 
-        handler.respond_json(200, {"status": "running"})
+        handler.respond_json(200, {"status": "ok"})
 
         self.assertEqual(
             handler.wfile.getvalue(),
-            b'{"status": "running"}',
+            b'{"status": "ok"}',
         )
 
 

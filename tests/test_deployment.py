@@ -7,35 +7,6 @@ from src import deployment
 
 
 class DeploymentRegistryTests(unittest.TestCase):
-    def test_status_is_never_run_without_a_process(self):
-        registry = deployment.DeploymentRegistry()
-
-        self.assertEqual(registry.status("/rms"), "never_run")
-
-    def test_status_is_running_for_active_process(self):
-        process = Mock()
-        process.poll.return_value = None
-        registry = deployment.DeploymentRegistry()
-        registry.processes["/rms"] = process
-
-        self.assertEqual(registry.status("/rms"), "running")
-
-    def test_status_is_succeeded_for_zero_exit_code(self):
-        process = Mock()
-        process.poll.return_value = 0
-        registry = deployment.DeploymentRegistry()
-        registry.processes["/rms"] = process
-
-        self.assertEqual(registry.status("/rms"), "succeeded")
-
-    def test_status_is_failed_for_non_zero_exit_code(self):
-        process = Mock()
-        process.poll.return_value = 1
-        registry = deployment.DeploymentRegistry()
-        registry.processes["/rms"] = process
-
-        self.assertEqual(registry.status("/rms"), "failed")
-
     @patch("src.deployment.subprocess.Popen")
     def test_rejects_duplicate_running_deployment(self, popen):
         process = Mock()

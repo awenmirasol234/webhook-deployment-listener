@@ -27,19 +27,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
             self.respond_json(200, {"status": "ok"})
             return
 
-        strategy = WEBHOOKS.get(route)
-
-        if strategy is None:
-            self.respond(404, "Not found")
-            return
-
-        received_secret = self.headers.get("X-Webhook-Secret", "")
-
-        if not is_authorized(received_secret, strategy["secret"]):
-            self.respond(401, "Unauthorized")
-            return
-
-        self.respond_json(200, {"status": DEPLOYMENTS.status(route)})
+        self.respond(404, "Not found")
 
     def do_POST(self):
         route = route_from_request_target(self.path)
