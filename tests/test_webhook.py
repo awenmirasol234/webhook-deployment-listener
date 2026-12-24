@@ -48,6 +48,16 @@ class WebhookTests(unittest.TestCase):
             {"status": "succeeded"},
         )
 
+    def test_health_request_returns_ok(self):
+        handler = self.make_handler("/health")
+
+        handler.do_GET()
+
+        handler.respond_json.assert_called_once_with(
+            200,
+            {"status": "ok"},
+        )
+
     def test_invalid_status_secret_returns_unauthorized(self):
         handler = self.make_handler("/rms", "wrong")
 

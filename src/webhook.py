@@ -22,6 +22,11 @@ class WebhookHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = route_from_request_target(self.path)
+
+        if route == "/health":
+            self.respond_json(200, {"status": "ok"})
+            return
+
         strategy = WEBHOOKS.get(route)
 
         if strategy is None:

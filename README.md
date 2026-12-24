@@ -128,6 +128,15 @@ curl --request GET \
 The response contains one of `never_run`, `running`, `succeeded`, or `failed`.
 Status is kept in memory and resets when the listener restarts.
 
+Check that the listener is available:
+
+```bash
+curl --request GET \
+  "https://deploy.example.com/health"
+```
+
+The health endpoint returns `{"status":"ok"}` when the listener is running.
+
 ## GitHub Actions
 
 Create these repository action secrets:
@@ -153,16 +162,16 @@ jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+
     steps:
+      - name: Check deployment listener
+        run: curl --fail --silent --show-error "$WEBHOOK_URL/health" > /dev/null
+
       - name: Trigger deployment
-        env:
-          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
-        run: |
-          curl --fail-with-body --show-error \
-            --request POST \
-            --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
-            "$WEBHOOK_URL/new-repo"
+        run: curl --fail --show-error --request POST --header "X-Webhook-Secret: $WEBHOOK_SECRET" "$WEBHOOK_URL/new-repo"
 ```
 
 Change `/new-repo` to the configured route.
