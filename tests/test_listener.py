@@ -1,6 +1,17 @@
-import listener
+import sys
+import types
 import unittest
 from unittest.mock import MagicMock, patch
+
+
+config_module = types.ModuleType("src.config")
+config_module.HOST = "127.0.0.1"
+config_module.PORT = 18765
+config_module.REQUEST_TIMEOUT = 10
+config_module.WEBHOOKS = {}
+sys.modules["src.config"] = config_module
+
+import listener
 
 
 class ListenerTests(unittest.TestCase):
