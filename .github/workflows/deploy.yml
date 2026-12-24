@@ -1,0 +1,25 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
+      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+
+    steps:
+      - name: Check deployment listener
+        run: curl --fail --silent --show-error "$WEBHOOK_URL/health" > /dev/null
+
+      - name: Trigger deployment
+        run: curl --fail --show-error --request POST --header "X-Webhook-Secret: $WEBHOOK_SECRET" "$WEBHOOK_URL/wdl"
