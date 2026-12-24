@@ -38,6 +38,16 @@ class WebhookTests(unittest.TestCase):
             {"status": "ok"},
         )
 
+    def test_health_request_ignores_query_string(self):
+        handler = self.make_handler("/health?check=ready")
+
+        handler.do_GET()
+
+        handler.respond_json.assert_called_once_with(
+            200,
+            {"status": "ok"},
+        )
+
     def test_deployment_route_get_returns_not_found(self):
         handler = self.make_handler("/rms", "secret")
 
@@ -70,6 +80,18 @@ class WebhookTests(unittest.TestCase):
 
     def test_invalid_secret_returns_unauthorized(self):
         handler = self.make_handler("/rms", "wrong")
+
+        with patch.dict(
+            webhook.WEBHOOKS,
+            {"/rms": {"secret": "correct", "script": "/deploy.py"}},
+            clear=True,
+        ):
+            handler.do_POST()
+
+        handler.respond.assert_called_once_with(401, "Unauthorized")
+
+    def test_missing_secret_returns_unauthorized(self):
+        handler = self.make_handler("/rms")
 
         with patch.dict(
             webhook.WEBHOOKS,
@@ -171,6 +193,13 @@ class WebhookTests(unittest.TestCase):
             handler.wfile.getvalue(),
             b'{"status": "ok"}',
         )
+        handler.send_response.assert_called_once_with(200)
+        handler.send_header.assert_any_call("Content-Type", "application/json")
+        handler.send_header.assert_any_call(
+            "Content-Length",
+            str(len(b'{"status": "ok"}')),
+        )
+        handler.end_headers.assert_called_once_with()
 
 
 if __name__ == "__main__":

@@ -41,6 +41,21 @@ class DeploymentRegistryTests(unittest.TestCase):
 
         self.assertEqual(popen.call_count, 2)
 
+    @patch("src.deployment.subprocess.Popen")
+    def test_allows_deployments_for_different_routes(self, popen):
+        first_process = Mock()
+        first_process.poll.return_value = None
+        second_process = Mock()
+        second_process.poll.return_value = None
+        popen.side_effect = [first_process, second_process]
+        registry = deployment.DeploymentRegistry()
+        deploy_script = Path("/deploy.py")
+
+        self.assertTrue(registry.launch("/first", deploy_script))
+        self.assertTrue(registry.launch("/second", deploy_script))
+
+        self.assertEqual(popen.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
