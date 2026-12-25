@@ -1,70 +1,57 @@
 # Webhook Listener
 
-Starts a Python deployment script when a configured webhook route receives an
-authorized `POST` request.
+Runs a Python deployment script when an authenticated webhook request arrives.
 
-## Setup
+## 1. Configure
 
 Copy the example configuration:
 
-```bash
-copy webhooks.example.json webhooks.json
+```text
+Windows:     copy webhooks.example.json webhooks.json
+Linux/macOS: cp webhooks.example.json webhooks.json
 ```
 
-Generate a 32-byte webhook secret.
+Generate a secret:
 
-Windows PowerShell or Command Prompt:
-
-```powershell
+```bash
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Linux:
-
-```bash
-openssl rand -hex 32
-```
-
-Use the generated value for `secret` in `webhooks.json` and
-`WEBHOOK_SECRET` in GitHub Actions. Keep it private.
+Put the secret in `webhooks.json` and in the GitHub Actions secret
+`WEBHOOK_SECRET`. Keep both private.
 
 Edit `webhooks.json`:
 
 ```json
 {
   "/wdl": {
-    "secret": "replace-with-webhook-secret",
+    "secret": "your-secret",
     "script": "/absolute/path/to/deploy.py"
   }
 }
 ```
 
-Use an absolute script path on the listener machine. The script must be a
-Python file the listener can access.
+Use an absolute path to a Python deployment script. Keep `webhooks.json`;
+it is ignored by Git.
 
-Protect `webhooks.json`. It contains webhook secrets and is ignored by Git.
-The listener will fail with a clear error if the file is missing.
-
-## Run
+## 2. Run
 
 ```bash
 python listener.py
 ```
 
-The listener runs on `127.0.0.1:18765`. Use an HTTPS reverse proxy for Internet
-webhooks. Do not expose port `18765` directly because the secret is sent in an
-HTTP header.
+The listener uses `127.0.0.1:18765`. Put it behind an HTTPS reverse proxy.
+Do not expose port `18765` directly.
 
-## Ubuntu systemd service
+## 3. Install on Ubuntu
 
-From `/home/admin/webhook-deployment-listener`, install and start the service:
+From `/home/admin/webhook-deployment-listener`:
 
 ```bash
 sudo bash systemd/install-service.sh
 ```
 
-The installer grants `admin` passwordless permission to restart only this
-service so deployment scripts can restart it safely.
+The installer adds a restricted restart helper for the `admin` service user.
 
 Manage the service:
 
@@ -79,13 +66,44 @@ Uninstall it:
 sudo bash systemd/uninstall-service.sh
 ```
 
-## Logs
+## 4. Test the listener
 
-Logs are written to the console and to `logs/YYYY-MM-DD.log`. The listener
-keeps the current day and previous 29 days.
+Health check:
 
-Secrets, request bodies, and deployment stdout and stderr are not logged.
-Deployment start, completion, and failure status are logged.
+```bash
+curl --fail "https://deploy.example.com/health"
+```
+
+Trigger a deployment:
+
+```bash
+curl --fail --request POST \
+  --header "X-Webhook-Secret: your-secret" \
+  "https://deploy.example.com/wdl"
+```
+
+Responses:
+
+- `202`: deployment started.
+- `401`: invalid secret.
+- `404`: unknown route.
+- `409`: deployment already running.
+- `500`: deployment could not start.
+
+Deployments run in the background. Check the logs for completion or failure.
+
+## 5. GitHub Actions
+
+Create these repository secrets:
+
+- `WEBHOOK_URL`, without a trailing slash, such as
+  `https://deploy.example.com`
+- `WEBHOOK_SECRET`, matching `webhooks.json`
+
+The included `.github/workflows/deploy.yml` checks `/health` and then triggers
+`/wdl` after the `CI` workflow succeeds.
+
+## 6. Logs
 
 Follow systemd logs:
 
@@ -99,92 +117,18 @@ Follow the current application log:
 tail -f logs/$(date +%F).log
 ```
 
-## Webhooks
+The listener logs deployment start, completion, and failure status. It does
+not log secrets, request bodies, or deployment output.
 
-Send a `POST` request to a configured route with the matching
-`X-Webhook-Secret` header:
+## Add or change a webhook
 
-```bash
-curl --request POST \
-  --header "X-Webhook-Secret: your-secret" \
-  "https://deploy.example.com/wdl"
-```
-
-The listener returns:
-
-- `202` when the deployment starts.
-- `401` for an invalid secret.
-- `404` for an unknown route.
-- `409` when that route is already deploying.
-- `500` when the deployment script is missing or cannot start.
-
-The deployment runs asynchronously after the request is accepted. A `202`
-response only confirms that the process started; check the logs for completion
-or failure.
-
-Check that the listener is available:
-
-```bash
-curl --request GET \
-  "https://deploy.example.com/health"
-```
-
-The health endpoint returns `{"status":"ok"}` when the listener is running.
-
-## GitHub Actions
-
-Create these repository action secrets:
-
-- `WEBHOOK_URL`, such as `https://deploy.example.com`
-- `WEBHOOK_SECRET`, matching `webhooks.json`
-
-Use this workflow after a successful `CI` workflow:
-
-```yaml
-name: Deploy
-
-on:
-  workflow_run:
-    workflows:
-      - CI
-    types:
-      - completed
-    branches:
-      - main
-
-jobs:
-  deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-    env:
-      WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-      WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
-
-    steps:
-      - name: Check deployment listener
-        run: |
-          curl --fail --silent --show-error \
-            "$WEBHOOK_URL/health" > /dev/null
-
-      - name: Trigger deployment
-        run: |
-          curl --fail --show-error \
-            --request POST \
-            --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
-            "$WEBHOOK_URL/wdl"
-```
-
-Keep `/wdl` aligned with the configured route.
-
-## Add a webhook
-
-1. Add a route, secret, and absolute deployment script path to
-   `webhooks.json`.
-2. Restart the listener to load the changes:
+1. Edit `webhooks.json`.
+2. Add the route, secret, and absolute script path.
+3. Restart the listener:
 
    ```bash
    sudo systemctl restart webhook-deployment-listener.service
    ```
 
-The listener reads `webhooks.json` when it starts. `systemctl daemon-reload` is
-not needed unless the systemd service file changes.
+The listener reads `webhooks.json` at startup. Use `systemctl daemon-reload`
+only after changing the systemd service file.

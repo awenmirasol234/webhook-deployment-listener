@@ -1,3 +1,4 @@
+import subprocess
 import deploy
 import unittest
 from unittest.mock import call, patch
@@ -18,7 +19,7 @@ class DeployTests(unittest.TestCase):
             ],
         )
         subprocess_run.assert_called_once_with(
-            ["sudo", "systemctl", "restart", "webhook-deployment-listener.service"],
+            ["sudo", "-n", deploy.RESTART_HELPER],
             check=True,
         )
 
@@ -68,6 +69,65 @@ class DeployTests(unittest.TestCase):
             check=True,
             capture_output=True,
             text=True,
+            env=unittest.mock.ANY,
+            timeout=deploy.GIT_TIMEOUT_SECONDS,
+        )
+        self.assertEqual(
+            subprocess_run.call_args.kwargs["env"]["GIT_TERMINAL_PROMPT"],
+            "0",
+        )
+
+    @patch("deploy.configure_logging")
+    @patch("deploy.LOGGER")
+    @patch("deploy.subprocess.run")
+    def test_run_git_logs_git_failure(
+        self,
+        subprocess_run,
+        logger,
+        configure_logging,
+    ):
+        subprocess_run.side_effect = subprocess.CalledProcessError(
+            1,
+            ["git", "pull"],
+            stderr="fatal: remote unavailable",
+        )
+
+        with self.assertRaises(subprocess.CalledProcessError):
+            deploy.run_git("pull")
+
+        configure_logging.assert_called_once_with()
+        logger.error.assert_any_call(
+            "Git command failed with exit code %s: %s",
+            1,
+            ["git", "pull"],
+        )
+        logger.error.assert_any_call(
+            "Git error: %s",
+            "fatal: remote unavailable",
+        )
+
+    @patch("deploy.configure_logging")
+    @patch("deploy.LOGGER")
+    @patch("deploy.subprocess.run")
+    def test_run_git_logs_timeout(
+        self,
+        subprocess_run,
+        logger,
+        configure_logging,
+    ):
+        subprocess_run.side_effect = subprocess.TimeoutExpired(
+            ["git", "pull"],
+            deploy.GIT_TIMEOUT_SECONDS,
+        )
+
+        with self.assertRaises(subprocess.TimeoutExpired):
+            deploy.run_git("pull")
+
+        configure_logging.assert_called_once_with()
+        logger.error.assert_called_once_with(
+            "Git command timed out after %s seconds: %s",
+            deploy.GIT_TIMEOUT_SECONDS,
+            ("pull",),
         )
 
 

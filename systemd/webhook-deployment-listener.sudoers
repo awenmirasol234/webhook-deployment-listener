@@ -1,1 +1,1 @@
-admin ALL=(root) NOPASSWD: /usr/bin/systemctl restart webhook-deployment-listener.service
+admin ALL=(root) NOPASSWD: /usr/local/sbin/webhook-deployment-listener-restart

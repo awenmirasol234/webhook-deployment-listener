@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec /usr/bin/systemd-run --quiet --wait --collect \
+    /usr/bin/systemctl restart webhook-deployment-listener.service
