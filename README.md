@@ -32,7 +32,7 @@ Edit `webhooks.json`:
 
 ```json
 {
-  "/new-repo": {
+  "/wdl": {
     "secret": "replace-with-webhook-secret",
     "script": "/absolute/path/to/deploy.py"
   }
@@ -63,6 +63,9 @@ From `/home/admin/webhook-deployment-listener`, install and start the service:
 sudo bash systemd/install-service.sh
 ```
 
+The installer grants `admin` passwordless permission to restart only this
+service so deployment scripts can restart it safely.
+
 Manage the service:
 
 ```bash
@@ -81,7 +84,8 @@ sudo bash systemd/uninstall-service.sh
 Logs are written to the console and to `logs/YYYY-MM-DD.log`. The listener
 keeps the current day and previous 29 days.
 
-Secrets, request bodies, and deployment output are not logged.
+Secrets, request bodies, and deployment stdout and stderr are not logged.
+Deployment start, completion, and failure status are logged.
 
 Follow systemd logs:
 
@@ -103,7 +107,7 @@ Send a `POST` request to a configured route with the matching
 ```bash
 curl --request POST \
   --header "X-Webhook-Secret: your-secret" \
-  "https://deploy.example.com/new-repo"
+  "https://deploy.example.com/wdl"
 ```
 
 The listener returns:
@@ -114,7 +118,9 @@ The listener returns:
 - `409` when that route is already deploying.
 - `500` when the deployment script is missing or cannot start.
 
-The deployment runs asynchronously after the request is accepted.
+The deployment runs asynchronously after the request is accepted. A `202`
+response only confirms that the process started; check the logs for completion
+or failure.
 
 Check that the listener is available:
 
@@ -165,10 +171,10 @@ jobs:
           curl --fail --show-error \
             --request POST \
             --header "X-Webhook-Secret: $WEBHOOK_SECRET" \
-            "$WEBHOOK_URL/new-repo"
+            "$WEBHOOK_URL/wdl"
 ```
 
-Change `/new-repo` to the configured route.
+Keep `/wdl` aligned with the configured route.
 
 ## Add a webhook
 

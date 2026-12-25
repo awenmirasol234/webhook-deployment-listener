@@ -56,7 +56,7 @@ class WebhookHandler(BaseHTTPRequestHandler):
             self.respond(401, "Unauthorized")
             return
 
-        deploy_script = Path(strategy["script"])
+        deploy_script = Path(strategy["script"]).resolve()
 
         if not deploy_script.is_file():
             LOGGER.error(

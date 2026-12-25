@@ -141,7 +141,7 @@ class WebhookTests(unittest.TestCase):
         ), patch.object(webhook.DEPLOYMENTS, "launch", return_value=False) as launch:
             handler.do_POST()
 
-        launch.assert_called_once_with("/rms", Path("/deploy.py"))
+        launch.assert_called_once_with("/rms", Path("/deploy.py").resolve())
         handler.respond.assert_called_once_with(409, "Deployment already running")
 
     @patch.object(Path, "is_file", return_value=True)
@@ -155,7 +155,7 @@ class WebhookTests(unittest.TestCase):
         ), patch.object(webhook.DEPLOYMENTS, "launch", return_value=True) as launch:
             handler.do_POST()
 
-        launch.assert_called_once_with("/rms", Path("/deploy.py"))
+        launch.assert_called_once_with("/rms", Path("/deploy.py").resolve())
         handler.respond.assert_called_once_with(202, "Deployment accepted")
 
     @patch.object(Path, "is_file", return_value=True)

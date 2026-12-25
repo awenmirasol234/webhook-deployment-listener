@@ -11,7 +11,7 @@
     "secret": "replace-with-pm-webhook-secret",
     "script": "C:/path/to/ctu-pm/deploy.py"
   },
-  "/ctu-clearance": {
+  "/wdl": {
     "secret": "replace-with-clearance-webhook-secret",
     "script": "C:/path/to/ctu-clearance/deploy.py"
   }
