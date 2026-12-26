@@ -2,9 +2,7 @@ import logging
 import os
 from pathlib import Path
 import subprocess
-
 from src.logging_config import LOGGER_NAME, configure_logging
-
 
 REPOSITORY = Path(__file__).resolve().parent
 GIT_TIMEOUT_SECONDS = 300
