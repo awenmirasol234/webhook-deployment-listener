@@ -1,14 +1,10 @@
-import logging
 import sys
-import subprocess
+import logging
 import threading
-from pathlib import Path
-
+import subprocess
 from src.logging_config import LOGGER_NAME
 
-
 LOGGER = logging.getLogger(LOGGER_NAME)
-
 
 class DeploymentRegistry:
     def __init__(self):

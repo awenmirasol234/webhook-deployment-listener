@@ -78,6 +78,9 @@ class WebhookTests(unittest.TestCase):
         self.assertTrue(webhook.is_authorized("secret", "secret"))
         self.assertFalse(webhook.is_authorized("wrong", "secret"))
 
+    def test_authorization_rejects_non_ascii_secret(self):
+        self.assertFalse(webhook.is_authorized("héllo", "secret"))
+
     def test_route_from_request_target_removes_query_string(self):
         self.assertEqual(
             webhook.route_from_request_target("/rms?ref=main"),
